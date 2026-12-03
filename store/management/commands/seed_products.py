@@ -1,5 +1,7 @@
+import os
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 
@@ -117,7 +119,20 @@ PRODUCTS = [
 class Command(BaseCommand):
     help = "Create demo categories, products, an admin user and a demo customer."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--if-empty",
+            action="store_true",
+            help="Do nothing when the Product table already has rows.",
+        )
+
     def handle(self, *args, **options):
+        if options["if_empty"] and Product.objects.exists():
+            self.stdout.write(
+                self.style.WARNING("Products already exist; skipping seed.")
+            )
+            return
+
         categories = {}
         for name in CATEGORIES:
             category, _ = Category.objects.get_or_create(name=name)
@@ -142,26 +157,34 @@ class Command(BaseCommand):
                 },
             )
 
-        admin_user, _ = User.objects.get_or_create(
-            username="admin",
-            defaults={"email": "admin@verdia.test"},
-        )
-        admin_user.email = "admin@verdia.test"
-        admin_user.is_staff = True
-        admin_user.is_superuser = True
-        admin_user.is_active = True
-        admin_user.set_password("Admin@123")
-        admin_user.save()
+        # Demo users are convenient on a local machine but dangerous on a
+        # public deployment because their passwords are well known.
+        with_demo_users = settings.DEBUG or os.environ.get(
+            "SEED_DEMO_USERS", "0"
+        ) == "1"
 
-        customer, _ = User.objects.get_or_create(
-            username="demo",
-            defaults={"email": "demo@verdia.test"},
-        )
-        customer.email = "demo@verdia.test"
-        customer.set_password("Demo@12345")
-        customer.save()
+        if with_demo_users:
+            admin_user, _ = User.objects.get_or_create(
+                username="admin",
+                defaults={"email": "admin@verdia.test"},
+            )
+            admin_user.email = "admin@verdia.test"
+            admin_user.is_staff = True
+            admin_user.is_superuser = True
+            admin_user.is_active = True
+            admin_user.set_password("Admin@123")
+            admin_user.save()
+
+            customer, _ = User.objects.get_or_create(
+                username="demo",
+                defaults={"email": "demo@verdia.test"},
+            )
+            customer.email = "demo@verdia.test"
+            customer.set_password("Demo@12345")
+            customer.save()
 
         self.stdout.write(self.style.SUCCESS("Seed data created."))
-        self.stdout.write("  Admin:    admin / Admin@123")
-        self.stdout.write("  Customer: demo  / Demo@12345")
+        if with_demo_users:
+            self.stdout.write("  Admin:    admin / Admin@123")
+            self.stdout.write("  Customer: demo  / Demo@12345")
         self.stdout.write(f"  Products: {len(PRODUCTS)}")

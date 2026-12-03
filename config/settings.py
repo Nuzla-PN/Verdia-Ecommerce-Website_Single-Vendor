@@ -9,6 +9,12 @@ import os
 from pathlib import Path
 
 from django.contrib.messages import constants as messages
+from django.core.exceptions import ImproperlyConfigured
+
+try:
+    import dj_database_url
+except ImportError:  # Local development without the production database helper.
+    dj_database_url = None
 
 try:
     from dotenv import load_dotenv
@@ -20,13 +26,46 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if load_dotenv is not None:
     load_dotenv(BASE_DIR / ".env")
 
-# SECURITY WARNING: change this key before putting the project on the internet.
-SECRET_KEY = "django-insecure-verdia-single-vendor-teaching-key-change-me"
+
+def env_bool(name, default=False):
+    """Read a true/false value from an environment variable."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def env_list(name, default=""):
+    """Read a comma-separated list from an environment variable."""
+    value = os.environ.get(name, default)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
 
 # SECURITY WARNING: DEBUG must be False in production.
-DEBUG = True
+DEBUG = env_bool("DEBUG", False)
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# SECURITY WARNING: set a long random SECRET_KEY in production.
+SECRET_KEY = os.environ.get("SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-verdia-local-development-only"
+    else:
+        raise ImproperlyConfigured(
+            "Set the SECRET_KEY environment variable before running in production."
+        )
+
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "127.0.0.1,localhost")
+
+# Render sends this automatically, so the generated .onrender.com host works
+# without hard-coding it in ALLOWED_HOSTS or CSRF_TRUSTED_ORIGINS.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+if RENDER_EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys(CSRF_TRUSTED_ORIGINS))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -40,6 +79,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -68,20 +108,34 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# PostgreSQL. Credentials come from .env (see .env.example) so they are
-# never hard-coded in the repository. The defaults match the local setup
-# created by scripts/start_postgres.ps1.
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("DB_NAME", "verdia_db"),
-        "USER": os.environ.get("DB_USER", "verdia_user"),
-        "PASSWORD": os.environ.get("DB_PASSWORD", "verdia123"),
-        "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("DB_PORT", "5433"),
-        "CONN_MAX_AGE": 60,
+# PostgreSQL. Locally the values come from .env; on a host such as Render,
+# DATABASE_URL is supplied automatically by the database service.
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+
+if DATABASE_URL:
+    if dj_database_url is None:
+        raise ImproperlyConfigured(
+            "Install dj-database-url to use the DATABASE_URL setting."
+        )
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=60,
+            conn_health_checks=True,
+        )
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("DB_NAME", "verdia_db"),
+            "USER": os.environ.get("DB_USER", "verdia_user"),
+            "PASSWORD": os.environ.get("DB_PASSWORD", "verdia123"),
+            "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("DB_PORT", "5433"),
+            "CONN_MAX_AGE": 60,
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -111,10 +165,32 @@ USE_TZ = True
 # ---------------------------------------------------------------------------
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# Uploaded product photos live here.
+# WhiteNoise serves compressed static files in production. Running
+# `collectstatic` fills STATIC_ROOT before the app starts.
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
+    },
+}
+
+# Uploaded product photos live here. On hosts with an ephemeral filesystem,
+# these uploads are lost on redeploy unless a persistent disk or cloud storage
+# is added. The seeded catalogue uses external image URLs, so the demo still
+# works without persistent media.
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Render terminates HTTPS and forwards the original protocol in this header.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
