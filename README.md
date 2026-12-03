@@ -22,7 +22,7 @@ gateway — just the parts of Django every beginner needs to understand.
 | Orders | Order success page, order history, order detail |
 | Accounts | Register, login (username **or** email), logout |
 | Admin | Django admin to add/edit products + a simple staff dashboard with sales stats |
-| Data | `seed_products` command creates categories, 10 products and demo users |
+| Data | `seed_products` creates categories, 10 products and (in local DEBUG mode) demo users |
 | Tests | 7 tests covering the main customer flow |
 
 **Shop rules (change them in `config/settings.py`):**
@@ -59,10 +59,13 @@ and change the values if you use an existing PostgreSQL server instead.
 ```
 DB_NAME=verdia_db
 DB_USER=verdia_user
-DB_PASSWORD=verdia123
+DB_PASSWORD=change-me
 DB_HOST=127.0.0.1
 DB_PORT=5433
 ```
+
+`setup_postgres.ps1` writes a local-only demo password to `.env`. Change it for
+any shared or public database.
 
 ---
 
@@ -109,7 +112,27 @@ Open **http://127.0.0.1:8000/**
 | Shop owner / admin | `admin` | `Admin@123` | `/admin/` (and `/dashboard/`) |
 | Customer | `demo` | `Demo@12345` | `/login/` |
 
-> Change these passwords before showing the project to anyone else.
+> **Local development only.** These accounts are created only when
+> `DEBUG=True`. The production build sets `DEBUG=False` and
+> `SEED_DEMO_USERS=0`, so they are **not** created on the public Render site.
+> There, the admin comes from `DJANGO_SUPERUSER_*` environment variables.
+>
+> Never run `seed_products` on a public server with demo users enabled, and
+> change these passwords before showing a local copy to anyone else.
+
+---
+
+## Public repository safety
+
+These are git-ignored and must never be committed:
+
+- `.env` — real database credentials
+- `.pgdata/` — the local PostgreSQL data directory
+- `pg.log`, `.venv/`, `staticfiles/`
+- generated deck exports (`Verdia_Django_Course.pdf` / `.pptx`)
+
+Production uses environment variables for `SECRET_KEY`, `DATABASE_URL`, and the
+admin password. Keep it that way; do not hard-code real secrets in the repo.
 
 ---
 
