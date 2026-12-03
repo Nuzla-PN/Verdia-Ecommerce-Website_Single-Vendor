@@ -1,0 +1,33 @@
+databases:
+  - name: verdia-db
+    plan: free
+    databaseName: verdia_db
+    user: verdia_user
+
+services:
+  - type: web
+    name: verdia-single-vendor
+    runtime: python
+    plan: free
+    buildCommand: "bash build.sh"
+    startCommand: "gunicorn config.wsgi:application --bind 0.0.0.0:$PORT"
+    healthCheckPath: "/"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verdia-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PYTHON_VERSION
+        value: "3.13.7"
+      - key: SEED_DEMO_USERS
+        value: "0"
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: "admin"
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
