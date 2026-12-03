@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Create an account — Verdia{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card p-4 p-md-5">
+            <h1 class="h3 mb-1">Create your account</h1>
+            <p class="text-muted mb-4">It only takes a minute.</p>
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                    {{ form.username }}
+                    {% for error in form.username.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.email.id_for_label }}" class="form-label">Email</label>
+                    {{ form.email }}
+                    {% for error in form.email.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.password1.id_for_label }}" class="form-label">Password</label>
+                    {{ form.password1 }}
+                    {% for error in form.password1.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    <div class="form-text">{{ form.password1.help_text }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.password2.id_for_label }}" class="form-label">Confirm password</label>
+                    {{ form.password2 }}
+                    {% for error in form.password2.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                </div>
+
+                <button class="btn btn-dark w-100" type="submit">Create account</button>
+            </form>
+
+            <p class="text-center text-muted mt-4 mb-0">
+                Already have an account? <a href="{% url 'login' %}">Login</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

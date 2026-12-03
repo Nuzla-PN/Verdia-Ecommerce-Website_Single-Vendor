@@ -1,0 +1,83 @@
+:root {
+    --verdia-ink: #1d1d1b;
+    --verdia-paper: #f7f5f0;
+    --verdia-sand: #e9e2d6;
+}
+
+body {
+    background: var(--verdia-paper);
+    color: var(--verdia-ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.navbar-brand {
+    letter-spacing: 0.22em;
+}
+
+.hero {
+    background: linear-gradient(120deg, #ebe4d7 0%, #f6f1e8 55%, #e3eadf 100%);
+    border-radius: 1.75rem;
+}
+
+.category-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.category-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.08);
+}
+
+.product-card {
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    overflow: hidden;
+}
+
+.product-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.08);
+}
+
+.product-card .card-img-top {
+    height: 210px;
+    object-fit: cover;
+}
+
+.product-detail-img {
+    max-height: 480px;
+    object-fit: cover;
+}
+
+.object-fit-cover {
+    object-fit: cover;
+}
+
+.card {
+    border: 1px solid rgba(29, 29, 27, 0.08);
+    border-radius: 1rem;
+}
+
+.btn-dark {
+    background: var(--verdia-ink);
+    border-color: var(--verdia-ink);
+}
+
+.btn-dark:hover {
+    background: #000;
+    border-color: #000;
+}
+
+.breadcrumb {
+    --bs-breadcrumb-divider-color: #8a857c;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 575.98px) {
+    .product-card .card-img-top {
+        height: 160px;
+    }
+
+    .display-4 {
+        font-size: 2.25rem;
+    }
+}

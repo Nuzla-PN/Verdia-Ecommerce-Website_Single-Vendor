@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Admin dashboard — Verdia{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Admin dashboard</h1>
+        <p class="text-muted mb-0">A quick look at your store.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/admin/store/product/add/" class="btn btn-dark">
+            <i class="bi bi-plus-lg"></i> Add product
+        </a>
+        <a href="/admin/" class="btn btn-outline-dark">Open Django admin</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100">
+            <span class="text-muted small">Active products</span>
+            <span class="display-6 fw-bold">{{ total_products }}</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100">
+            <span class="text-muted small">Total orders</span>
+            <span class="display-6 fw-bold">{{ total_orders }}</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100">
+            <span class="text-muted small">Orders to pack</span>
+            <span class="display-6 fw-bold">{{ pending_orders }}</span>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card p-3 h-100">
+            <span class="text-muted small">Revenue</span>
+            <span class="display-6 fw-bold">₹{{ revenue|floatformat:0 }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Recent orders</strong>
+                <a href="/admin/store/order/" class="btn btn-sm btn-outline-dark">Manage</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Order</th>
+                            <th>Customer</th>
+                            <th>Total</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'order_detail' order.pk %}" class="text-decoration-none">
+                                        {{ order.order_number }}
+                                    </a>
+                                </td>
+                                <td>{{ order.user.username }}</td>
+                                <td>₹{{ order.total|floatformat:2 }}</td>
+                                <td><span class="badge bg-secondary">{{ order.get_status_display }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">No orders yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <strong>Low stock</strong>
+                <a href="/admin/store/product/" class="btn btn-sm btn-outline-dark">Products</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for product in low_stock %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>{{ product.name }}</span>
+                        <span class="badge {% if product.stock == 0 %}bg-danger{% else %}bg-warning text-dark{% endif %}">
+                            {{ product.stock }} left
+                        </span>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted">All products are well stocked.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+
+# Local PostgreSQL cluster and logs
+.pgdata/
+pg.log
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Uploaded files
+media/
+staticfiles/
+
+# Generated course deck exports (kept local, not pushed)
+Verdia_Django_Course.pdf
+Verdia_Django_Course.pptx
+
+# Environment variables
+.env
+
+# Editors
+.vscode/
+.idea/
+.DS_Store

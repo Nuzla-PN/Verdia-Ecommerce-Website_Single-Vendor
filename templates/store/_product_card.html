@@ -1,0 +1,36 @@
+<div class="card product-card h-100">
+    <a href="{{ product.get_absolute_url }}">
+        <img src="{{ product.get_image_url }}" class="card-img-top" alt="{{ product.name }}" loading="lazy">
+    </a>
+    <div class="card-body d-flex flex-column">
+        <small class="text-muted">{{ product.category.name }}</small>
+        <h3 class="h6 mt-1">
+            <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark">
+                {{ product.name }}
+            </a>
+        </h3>
+
+        <div class="mt-auto">
+            <span class="fw-bold">₹{{ product.price|floatformat:0 }}</span>
+            {% if product.compare_at_price %}
+                <span class="text-muted text-decoration-line-through ms-1">
+                    ₹{{ product.compare_at_price|floatformat:0 }}
+                </span>
+            {% endif %}
+            {% if product.discount_percent %}
+                <span class="badge bg-success ms-1">{{ product.discount_percent }}% off</span>
+            {% endif %}
+        </div>
+
+        {% if product.in_stock %}
+            <form method="post" action="{% url 'add_to_cart' product.id %}" class="mt-2">
+                {% csrf_token %}
+                <button class="btn btn-dark btn-sm w-100" type="submit">
+                    <i class="bi bi-bag-plus"></i> Add to cart
+                </button>
+            </form>
+        {% else %}
+            <button class="btn btn-secondary btn-sm w-100 mt-2" disabled>Out of stock</button>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name }} — Verdia{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'home' %}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'product_list' %}">Shop</a></li>
+        <li class="breadcrumb-item"><a href="{{ product.category.get_absolute_url }}">{{ product.category.name }}</a></li>
+        <li class="breadcrumb-item active">{{ product.name }}</li>
+    </ol>
+</nav>
+
+<div class="row g-5">
+    <div class="col-lg-6">
+        <div class="card overflow-hidden">
+            <img src="{{ product.get_image_url }}" class="product-detail-img w-100" alt="{{ product.name }}">
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <span class="badge bg-light text-dark border">{{ product.category.name }}</span>
+        <h1 class="h2 mt-2">{{ product.name }}</h1>
+
+        <div class="my-3">
+            <span class="display-6 fw-bold">₹{{ product.price|floatformat:2 }}</span>
+            {% if product.compare_at_price %}
+                <span class="text-muted text-decoration-line-through ms-2">
+                    ₹{{ product.compare_at_price|floatformat:2 }}
+                </span>
+            {% endif %}
+            {% if product.discount_percent %}
+                <span class="badge bg-success ms-2">{{ product.discount_percent }}% off</span>
+            {% endif %}
+        </div>
+
+        {% if product.in_stock %}
+            <p class="text-success"><i class="bi bi-check-circle"></i> In stock ({{ product.stock }} left)</p>
+        {% else %}
+            <p class="text-danger"><i class="bi bi-x-circle"></i> Out of stock</p>
+        {% endif %}
+
+        <p class="text-muted">{{ product.description|linebreaks }}</p>
+
+        {% if product.in_stock %}
+            <form method="post" action="{% url 'add_to_cart' product.id %}" class="row g-2 align-items-end mt-3">
+                {% csrf_token %}
+                <div class="col-4 col-md-3">
+                    <label for="quantity" class="form-label small text-muted">Quantity</label>
+                    <input id="quantity" type="number" name="quantity" value="1" min="1"
+                           max="{{ product.stock }}" class="form-control">
+                </div>
+                <div class="col-8 col-md-9">
+                    <button class="btn btn-dark btn-lg w-100" type="submit">
+                        <i class="bi bi-bag-plus"></i> Add to cart
+                    </button>
+                </div>
+            </form>
+        {% else %}
+            <button class="btn btn-secondary btn-lg mt-3" disabled>Out of stock</button>
+        {% endif %}
+
+        <div class="d-flex gap-4 mt-4 text-muted small">
+            <span><i class="bi bi-truck"></i> Free shipping above ₹{{ FREE_SHIPPING_ABOVE }}</span>
+            <span><i class="bi bi-arrow-repeat"></i> 7-day returns</span>
+        </div>
+    </div>
+</div>
+
+{% if related %}
+    <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+        <h2 class="h4 mb-0">You may also like</h2>
+        <a href="{{ product.category.get_absolute_url }}" class="btn btn-outline-dark btn-sm">
+            More {{ product.category.name }}
+        </a>
+    </div>
+    <div class="row g-4">
+        {% for product in related %}
+            <div class="col-6 col-md-4 col-lg-3">
+                {% include "store/_product_card.html" %}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}
